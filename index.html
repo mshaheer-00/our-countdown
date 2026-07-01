@@ -78,10 +78,130 @@
   .unit.seconds { border-color:var(--rose-dim2); }
   .unit.seconds .unit-num { color:var(--rose); }
 
-  .progress-wrap  { margin-bottom:2rem; }
-  .progress-meta  { display:flex; justify-content:space-between; font-size:11px; color:var(--dim); margin-bottom:6px; }
-  .progress-track { height:3px; background:var(--card); border-radius:2px; overflow:hidden; }
-  .progress-fill  { height:100%; background:linear-gradient(90deg,var(--rose),var(--gold)); border-radius:2px; transition:width 1s linear; }
+  /* ── Progress section ── */
+  .progress-wrap { margin-bottom:2rem; }
+
+  .progress-meta {
+    display:flex; justify-content:space-between;
+    font-size:11px; color:var(--dim); margin-bottom:10px;
+    letter-spacing:0.03em;
+  }
+  .progress-meta #pct-label { color:var(--muted); font-weight:500; }
+
+  /* Outer area: labels float above, bar sits in middle, nothing below */
+  .progress-bar-area {
+    position:relative;
+    /* top space for floating pill labels + stem */
+    padding-top:34px;
+  }
+
+  .progress-track {
+    height:6px;
+    background:rgba(255,255,255,0.06);
+    border-radius:6px;
+    overflow:visible;
+    position:relative;
+  }
+  /* Subtle inner shadow to give the track depth */
+  .progress-track::before {
+    content:'';
+    position:absolute; inset:0;
+    border-radius:6px;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,0.4);
+    pointer-events:none; z-index:1;
+  }
+  .progress-fill {
+    height:100%;
+    background:linear-gradient(90deg, var(--rose) 0%, #f0a070 60%, var(--gold) 100%);
+    border-radius:6px;
+    transition:width 1s linear;
+    position:relative; z-index:0;
+  }
+  /* Soft shimmer line along the top of the fill */
+  .progress-fill::after {
+    content:'';
+    position:absolute; top:1px; left:4px; right:4px; height:1px;
+    background:rgba(255,255,255,0.25);
+    border-radius:1px;
+  }
+
+  /* ── Pin markers ── */
+  .prog-pin {
+    position:absolute;
+    /* centered on the bar (track is 6px tall, padding-top is 34px, so bar top = 34px) */
+    top:0;
+    transform:translateX(-50%);
+    display:flex; flex-direction:column; align-items:center;
+    pointer-events:none;
+    z-index:10;
+  }
+
+  /* Floating pill label */
+  .prog-pin-pill {
+    font-size:10px; font-weight:500; letter-spacing:0.04em;
+    padding:3px 8px; border-radius:20px; white-space:nowrap;
+    background:rgba(255,255,255,0.06);
+    border:0.5px solid rgba(255,255,255,0.12);
+    color:var(--dim);
+    transition:background 0.5s, border-color 0.5s, color 0.5s;
+    line-height:1.4;
+  }
+
+  /* Thin stem connecting pill to dot */
+  .prog-pin-stem {
+    width:1px; height:10px;
+    background:rgba(255,255,255,0.1);
+    transition:background 0.5s;
+  }
+
+  /* Dot sitting on the bar */
+  .prog-pin-dot {
+    width:10px; height:10px; border-radius:50%;
+    background:var(--bg);
+    border:2px solid rgba(255,255,255,0.18);
+    transition:border-color 0.5s, box-shadow 0.5s, background 0.5s;
+    position:relative; z-index:11;
+    /* vertically centre on the 6px bar: bar top = 34px, dot = 10px → top offset = 34 + (6/2) - (10/2) = 36px from top of .prog-pin */
+    margin-top:-2px;
+  }
+
+  /* ── Pin states ── */
+
+  /* Upcoming — dim, quiet */
+  .prog-pin .prog-pin-pill  { }
+  .prog-pin .prog-pin-stem  { }
+  .prog-pin .prog-pin-dot   { }
+
+  /* Passed — gold, filled */
+  .prog-pin.passed .prog-pin-pill {
+    background:rgba(245,196,122,0.12);
+    border-color:rgba(245,196,122,0.3);
+    color:var(--gold);
+  }
+  .prog-pin.passed .prog-pin-stem { background:rgba(245,196,122,0.35); }
+  .prog-pin.passed .prog-pin-dot  {
+    background:var(--gold);
+    border-color:var(--gold);
+  }
+
+  /* Active — rose, glowing */
+  .prog-pin.active .prog-pin-pill {
+    background:rgba(232,105,122,0.15);
+    border-color:rgba(232,105,122,0.4);
+    color:var(--rose);
+  }
+  .prog-pin.active .prog-pin-stem { background:var(--rose-dim2); }
+  .prog-pin.active .prog-pin-dot  {
+    background:var(--rose);
+    border-color:var(--rose);
+    box-shadow:0 0 0 3px rgba(232,105,122,0.2), 0 0 10px rgba(232,105,122,0.35);
+  }
+
+  @keyframes pin-pulse {
+    0%,100% { box-shadow:0 0 0 3px rgba(232,105,122,0.2), 0 0 10px rgba(232,105,122,0.35); }
+    50%      { box-shadow:0 0 0 5px rgba(232,105,122,0.1), 0 0 16px rgba(232,105,122,0.5); }
+  }
+  .prog-pin.active .prog-pin-dot { animation:pin-pulse 2s ease-in-out infinite; }
 
   .section-head { font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--dim); margin-bottom:0.75rem; padding-left:2px; }
 
@@ -168,12 +288,26 @@
 
     <div class="progress-wrap">
       <div class="progress-meta">
-        <span>1 Jul 2026</span>
+        <span>1 Jul</span>
         <span id="pct-label">0% there</span>
-        <span>11 Jul 2026</span>
+        <span>11 Jul</span>
       </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+      <div class="progress-bar-area">
+        <!-- 5 days to go = 5 of 10 days elapsed = 50% -->
+        <div class="prog-pin" id="pin-5d" style="left:50%">
+          <div class="prog-pin-pill">5 days</div>
+          <div class="prog-pin-stem"></div>
+          <div class="prog-pin-dot"></div>
+        </div>
+        <!-- 2 days to go = 8 of 10 days elapsed = 80% -->
+        <div class="prog-pin" id="pin-2d" style="left:80%">
+          <div class="prog-pin-pill">2 days</div>
+          <div class="prog-pin-stem"></div>
+          <div class="prog-pin-dot"></div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+        </div>
       </div>
     </div>
 
@@ -466,6 +600,12 @@ function tick(){
   var pct=Math.min(100,Math.max(0,(now-ORIGIN)/(TARGET-ORIGIN)*100));
   document.getElementById('prog-fill').style.width=pct.toFixed(3)+'%';
   document.getElementById('pct-label').textContent=pct.toFixed(1)+'% there';
+  // Update milestone pins — passed=filled, active=glowing, else dim
+  var dLeft=Math.ceil(diff/86400000);
+  var p5=document.getElementById('pin-5d');
+  var p2=document.getElementById('pin-2d');
+  if(p5){ p5.className='prog-pin'+(dLeft<5?' passed':dLeft===5?' active':''); }
+  if(p2){ p2.className='prog-pin'+(dLeft<2?' passed':dLeft===2?' active':''); }
   var left=Math.ceil(diff/86400000);
   MILESTONES.forEach(function(m,i){
     var el=document.getElementById('ms-'+i); if(!el)return;
