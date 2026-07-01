@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Our Countdown">
+<meta name="application-name" content="Our Countdown">
+<meta name="theme-color" content="#0f0f14">
+<title>Our Countdown ✨</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f0f14;
+    --card:      #1e1e27;
+    --border:    rgba(255,255,255,0.08);
+    --text:      #f0ede8;
+    --muted:     rgba(240,237,232,0.45);
+    --dim:       rgba(240,237,232,0.22);
+    --rose:      #e8697a;
+    --rose-dim:  rgba(232,105,122,0.15);
+    --rose-dim2: rgba(232,105,122,0.25);
+    --gold:      #f5c47a;
+    --gold-dim:  rgba(245,196,122,0.13);
+    --green:     #7dd87a;
+    --green-dim: rgba(125,216,122,0.13);
+    --amber:     rgba(245,196,122,0.35);
+  }
+
+  html { height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-weight: 400;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; top: -30vh; left: 50%;
+    transform: translateX(-50%);
+    width: 80vw; height: 60vh;
+    background: radial-gradient(ellipse, rgba(232,105,122,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  #flash-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(232,105,122,0.18);
+    z-index: 999; pointer-events: none;
+  }
+  @keyframes flashpulse { 0%{opacity:1} 100%{opacity:0} }
+
+  .page { width: 100%; max-width: 480px; padding: 2.5rem 1.25rem 3rem; position: relative; z-index: 1; }
+
+  .header   { text-align:center; margin-bottom:2.5rem; }
+  .eyebrow  { font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--rose); margin-bottom:0.6rem; font-weight:500; }
+  .title    { font-family:'DM Serif Display',Georgia,serif; font-size:clamp(28px,7vw,36px); font-weight:400; font-style:italic; line-height:1.15; margin-bottom:0.4rem; }
+  .subtitle { font-size:13px; color:var(--muted); }
+
+  .units { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:1rem; }
+  .unit  { background:var(--card); border:0.5px solid var(--border); border-radius:14px; padding:1rem 0.5rem 0.8rem; text-align:center; position:relative; overflow:hidden; }
+  .unit::after { content:''; position:absolute; top:0;left:0;right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.07),transparent); }
+  .unit-num   { font-size:clamp(26px,7vw,34px); font-weight:300; color:var(--text); font-variant-numeric:tabular-nums; line-height:1; letter-spacing:-0.02em; }
+  .unit-label { font-size:10px; color:var(--dim); letter-spacing:0.1em; text-transform:uppercase; margin-top:5px; }
+  .unit.seconds { border-color:var(--rose-dim2); }
+  .unit.seconds .unit-num { color:var(--rose); }
+
+  .progress-wrap  { margin-bottom:2rem; }
+  .progress-meta  { display:flex; justify-content:space-between; font-size:11px; color:var(--dim); margin-bottom:6px; }
+  .progress-track { height:3px; background:var(--card); border-radius:2px; overflow:hidden; }
+  .progress-fill  { height:100%; background:linear-gradient(90deg,var(--rose),var(--gold)); border-radius:2px; transition:width 1s linear; }
+
+  .section-head { font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--dim); margin-bottom:0.75rem; padding-left:2px; }
+
+  .milestones { display:flex; flex-direction:column; gap:6px; margin-bottom:2rem; }
+  .milestone  { display:flex; align-items:center; gap:12px; background:var(--card); border:0.5px solid var(--border); border-radius:10px; padding:0.65rem 0.85rem; transition:border-color 0.4s,background 0.4s; }
+  .milestone.active  { border-color:var(--amber); background:rgba(245,196,122,0.06); }
+  .milestone.reached { border-color:rgba(125,216,122,0.3); background:var(--green-dim); opacity:0.7; }
+  .milestone-dot { width:8px; height:8px; border-radius:50%; background:var(--dim); flex-shrink:0; }
+  .milestone.active  .milestone-dot { background:var(--gold); box-shadow:0 0 6px var(--gold); }
+  .milestone.reached .milestone-dot { background:var(--green); }
+  .milestone-text { flex:1; font-size:13.5px; color:var(--muted); }
+  .milestone.active  .milestone-text { color:var(--text); font-weight:500; }
+  .milestone.reached .milestone-text { text-decoration:line-through; color:var(--dim); }
+  .milestone-badge { font-size:11px; padding:2px 8px; border-radius:20px; font-weight:500; white-space:nowrap; background:rgba(255,255,255,0.04); color:var(--dim); }
+  .milestone.active  .milestone-badge { background:var(--gold-dim); color:var(--gold); }
+  .milestone.reached .milestone-badge { background:var(--green-dim); color:var(--green); }
+
+  /* Generic card used for install + notif */
+  .info-card { background:var(--card); border:0.5px solid var(--border); border-radius:14px; padding:1rem; margin-bottom:1.25rem; }
+  .card-row  { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .card-title{ font-size:14px; font-weight:500; margin-bottom:3px; }
+  .card-desc { font-size:12px; color:var(--muted); line-height:1.5; }
+  .pill { font-size:11px; padding:4px 10px; border-radius:20px; font-weight:500; white-space:nowrap; flex-shrink:0; }
+  .pill.on      { background:var(--green-dim); color:var(--green); }
+  .pill.off     { background:rgba(255,255,255,0.05); color:var(--dim); }
+  .pill.warn    { background:rgba(245,196,122,0.12); color:var(--gold); }
+  .pill.blocked { background:var(--rose-dim); color:var(--rose); }
+
+  .action-btn {
+    display:block; width:100%; margin-top:0.75rem;
+    padding:0.6rem; border-radius:8px;
+    font-size:13px; font-weight:500; font-family:inherit;
+    cursor:pointer; text-align:center; transition:background 0.2s;
+    text-decoration:none; border:0.5px solid var(--rose-dim2);
+    background:var(--rose-dim); color:var(--rose);
+  }
+  .action-btn:hover  { background:rgba(232,105,122,0.22); }
+  .action-btn.ghost  { background:rgba(255,255,255,0.04); color:var(--dim); border-color:rgba(255,255,255,0.08); cursor:default; }
+  .action-btn.ok     { background:var(--green-dim); color:var(--green); border-color:rgba(125,216,122,0.3); cursor:default; }
+  .action-btn.gold   { background:rgba(245,196,122,0.1); color:var(--gold); border-color:rgba(245,196,122,0.3); }
+  .action-btn.gold:hover { background:rgba(245,196,122,0.18); }
+
+  /* Steps list inside cards */
+  .steps { margin-top:0.75rem; display:flex; flex-direction:column; gap:6px; }
+  .step  { display:flex; gap:10px; align-items:flex-start; }
+  .step-n{ font-size:11px; font-weight:500; color:var(--rose); background:var(--rose-dim); border-radius:50%; width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+  .step-t{ font-size:12.5px; color:var(--muted); line-height:1.5; }
+  .step-t a    { color:var(--rose); text-decoration:none; }
+  .step-t a:hover { text-decoration:underline; }
+  .step-t code { background:rgba(255,255,255,0.07); border-radius:4px; padding:1px 5px; font-size:11px; font-family:monospace; color:var(--text); }
+
+  .done-screen { display:none; text-align:center; padding:4rem 1rem; }
+  .done-screen.visible { display:block; }
+  .done-emoji { font-size:56px; margin-bottom:1rem; }
+  .done-title { font-family:'DM Serif Display',serif; font-size:32px; font-style:italic; margin-bottom:0.5rem; }
+  .done-sub   { color:var(--muted); font-size:15px; }
+
+  @media (max-width:360px) {
+    .units { gap:6px; }
+    .unit  { padding:0.8rem 0.3rem 0.6rem; border-radius:10px; }
+    .unit-num { font-size:22px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="flash-overlay"></div>
+
+<div class="page">
+  <header class="header">
+    <div class="eyebrow">counting down together</div>
+    <div class="title">Our special moment</div>
+    <div class="subtitle">2:00 AM · Saturday, 11 July 2026</div>
+  </header>
+
+  <div id="main-view">
+
+    <div class="units">
+      <div class="unit">         <div class="unit-num" id="cd-days">--</div><div class="unit-label">days</div></div>
+      <div class="unit">         <div class="unit-num" id="cd-hours">--</div><div class="unit-label">hours</div></div>
+      <div class="unit">         <div class="unit-num" id="cd-mins">--</div><div class="unit-label">mins</div></div>
+      <div class="unit seconds"> <div class="unit-num" id="cd-secs">--</div><div class="unit-label">secs</div></div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span>1 Jul 2026</span>
+        <span id="pct-label">0% there</span>
+        <span>11 Jul 2026</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="section-head">milestones</div>
+    <div class="milestones" id="milestones-list"></div>
+
+    <!-- Install card — content injected by JS -->
+    <div class="section-head">add to home screen</div>
+    <div class="info-card" id="install-card"></div>
+
+    <!-- Notifications card — content injected by JS -->
+    <div class="section-head">reminders</div>
+    <div class="info-card" id="notif-card"></div>
+
+  </div>
+
+  <div class="done-screen" id="done-view">
+    <div class="done-emoji">🎉</div>
+    <div class="done-title">You made it!</div>
+    <div class="done-sub">2:00 AM · 11 July 2026 has arrived.</div>
+  </div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+var TARGET = new Date('2026-07-11T02:00:00');
+var ORIGIN = new Date('2026-07-01T00:00:00');
+var MILESTONES = [
+  {label:'10 days to go', days:10},
+  {label:'7 days to go',  days:7},
+  {label:'5 days to go',  days:5},
+  {label:'3 days to go',  days:3},
+  {label:'2 days to go',  days:2},
+  {label:'1 day to go',   days:1},
+  {label:'Today is the day!', days:0},
+];
+
+// ── Env detection ─────────────────────────────────────────────────────────────
+var IS_FILE   = location.protocol === 'file:';
+var IS_IOS    = /iphone|ipad|ipod/i.test(navigator.userAgent);
+var IS_ANDROID= /android/i.test(navigator.userAgent);
+var IS_CHROME = /chrome/i.test(navigator.userAgent) && !/edg|opr/i.test(navigator.userAgent);
+var IS_SAFARI = /safari/i.test(navigator.userAgent) && !/chrome/i.test(navigator.userAgent);
+var IS_STANDALONE = window.matchMedia('(display-mode: standalone)').matches ||
+                    window.navigator.standalone === true;
+
+// ── Deferred install prompt (Chrome/Edge on Android) ─────────────────────────
+var deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  renderInstallCard(); // re-render now we have the prompt
+});
+window.addEventListener('appinstalled', function(){
+  deferredInstallPrompt = null;
+  renderInstallCard();
+});
+
+// ── Install card ──────────────────────────────────────────────────────────────
+function renderInstallCard(){
+  var card = document.getElementById('install-card');
+
+  if(IS_STANDALONE){
+    card.innerHTML =
+      '<div class="card-row">' +
+        '<div><div class="card-title">Running as app</div>' +
+        '<div class="card-desc">Installed and running from your home screen.</div></div>' +
+        '<div class="pill on">installed</div>' +
+      '</div>';
+    return;
+  }
+
+  // Chrome on Android — we either have the native prompt or need to guide them
+  if(IS_ANDROID && IS_CHROME){
+    if(IS_FILE){
+      // file:// — Chrome won't install local files; must be hosted
+      card.innerHTML =
+        '<div class="card-row">' +
+          '<div><div class="card-title">Hosting required</div>' +
+          '<div class="card-desc">Chrome on Android only installs pages served over HTTPS. Use the GitHub Pages guide below to get a free link, then open that link and the install prompt will appear automatically.</div></div>' +
+          '<div class="pill warn">needs link</div>' +
+        '</div>';
+      return;
+    }
+    if(deferredInstallPrompt){
+      // We have the native prompt — show a real button
+      card.innerHTML =
+        '<div class="card-row">' +
+          '<div><div class="card-title">Add to home screen</div>' +
+          '<div class="card-desc">Install this as an app — opens full-screen with no browser chrome.</div></div>' +
+          '<div class="pill off">not installed</div>' +
+        '</div>' +
+        '<button class="action-btn gold" onclick="nativeInstall()">Install app</button>';
+      return;
+    }
+    // Hosted but prompt not fired yet — manual route
+    card.innerHTML =
+      '<div class="card-row">' +
+        '<div><div class="card-title">Add to home screen</div>' +
+        '<div class="card-desc">Chrome hasn\'t shown the install prompt yet — use the menu instead.</div></div>' +
+        '<div class="pill off">not installed</div>' +
+      '</div>' +
+      '<div class="steps">' +
+        '<div class="step"><div class="step-n">1</div><div class="step-t">Tap the <strong>⋮ three-dot menu</strong> at the top-right of Chrome</div></div>' +
+        '<div class="step"><div class="step-n">2</div><div class="step-t">Tap <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong></div></div>' +
+        '<div class="step"><div class="step-n">3</div><div class="step-t">Tap <strong>Add</strong> — the app icon will appear on your home screen</div></div>' +
+      '</div>';
+    return;
+  }
+
+  // iOS Safari — requires Share sheet
+  if(IS_IOS && IS_SAFARI){
+    card.innerHTML =
+      '<div class="card-row">' +
+        '<div><div class="card-title">Add to home screen</div>' +
+        '<div class="card-desc">Follow these steps in Safari to install.</div></div>' +
+        '<div class="pill off">not installed</div>' +
+      '</div>' +
+      '<div class="steps">' +
+        '<div class="step"><div class="step-n">1</div><div class="step-t">Tap the <strong>Share button</strong> (box with arrow) at the bottom of Safari</div></div>' +
+        '<div class="step"><div class="step-n">2</div><div class="step-t">Scroll down and tap <strong>"Add to Home Screen"</strong></div></div>' +
+        '<div class="step"><div class="step-n">3</div><div class="step-t">Tap <strong>Add</strong> — the app icon will appear on your home screen</div></div>' +
+      '</div>';
+    return;
+  }
+
+  // iOS but not Safari (Chrome on iOS, Firefox on iOS etc.)
+  if(IS_IOS && !IS_SAFARI){
+    card.innerHTML =
+      '<div class="card-row">' +
+        '<div><div class="card-title">Open in Safari to install</div>' +
+        '<div class="card-desc">iOS only allows adding to home screen from Safari. Copy the URL, open Safari, paste it, then use Share → Add to Home Screen.</div></div>' +
+        '<div class="pill warn">use Safari</div>' +
+      '</div>';
+    return;
+  }
+
+  // Desktop or other — generic message
+  card.innerHTML =
+    '<div class="card-row">' +
+      '<div><div class="card-title">Add to home screen</div>' +
+      '<div class="card-desc">On Android: open in Chrome → ⋮ menu → "Add to Home screen".<br>On iPhone: open in Safari → Share → "Add to Home Screen".</div></div>' +
+      '<div class="pill off">mobile only</div>' +
+    '</div>';
+}
+
+function nativeInstall(){
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(function(r){
+    if(r.outcome === 'accepted') deferredInstallPrompt = null;
+    renderInstallCard();
+  });
+}
+
+// ── Notification card ─────────────────────────────────────────────────────────
+function renderNotifCard(state){
+  var card = document.getElementById('notif-card');
+
+  if(IS_FILE){
+    card.innerHTML =
+      '<div class="card-row">' +
+        '<div><div class="card-title">Notifications need hosting</div>' +
+        '<div class="card-desc">Browsers block notifications for local files. Host free on GitHub Pages — 3 minutes, no cost.</div></div>' +
+        '<div class="pill warn">needs link</div>' +
+      '</div>' +
+      '<div class="steps">' +
+        '<div class="step"><div class="step-n">1</div><div class="step-t">Create a free account at <a href="https://github.com" target="_blank">github.com</a></div></div>' +
+        '<div class="step"><div class="step-n">2</div><div class="step-t">New repository → name it <code>our-countdown</code></div></div>' +
+        '<div class="step"><div class="step-n">3</div><div class="step-t">Upload this file, rename it to <code>index.html</code></div></div>' +
+        '<div class="step"><div class="step-n">4</div><div class="step-t">Settings → Pages → Branch: <code>main</code> → Save</div></div>' +
+        '<div class="step"><div class="step-n">5</div><div class="step-t">Open <code>https://yourusername.github.io/our-countdown</code> on both phones → tap Enable reminders</div></div>' +
+      '</div>';
+    return;
+  }
+
+  if(!('Notification' in window)){
+    card.innerHTML =
+      '<div class="card-row"><div>' +
+        '<div class="card-title">Not supported</div>' +
+        '<div class="card-desc">This browser doesn\'t support notifications. Try Chrome.</div>' +
+      '</div><div class="pill blocked">unavailable</div></div>';
+    return;
+  }
+
+  if(state === 'granted'){
+    card.innerHTML =
+      '<div class="card-row"><div>' +
+        '<div class="card-title">Reminders are on</div>' +
+        '<div class="card-desc">Daily 9 AM ping + alert at every milestone.</div>' +
+      '</div><div class="pill on">on</div></div>' +
+      '<div class="action-btn ok" style="margin-top:0.75rem">Reminders enabled ✓</div>';
+    return;
+  }
+
+  if(state === 'denied'){
+    card.innerHTML =
+      '<div class="card-row"><div>' +
+        '<div class="card-title">Notifications blocked</div>' +
+        '<div class="card-desc">Go to your browser\'s site settings for this URL, allow notifications, then reload.</div>' +
+      '</div><div class="pill blocked">blocked</div></div>' +
+      '<div class="action-btn ghost" style="margin-top:0.75rem">Allow in browser settings, then reload</div>';
+    return;
+  }
+
+  card.innerHTML =
+    '<div class="card-row"><div>' +
+      '<div class="card-title">Daily reminders</div>' +
+      '<div class="card-desc">Morning ping + alert at every milestone. Tap to enable.</div>' +
+    '</div><div class="pill off">off</div></div>' +
+    '<button class="action-btn" style="margin-top:0.75rem" onclick="askPermission()">Enable reminders</button>';
+}
+
+function askPermission(){
+  if(!('Notification' in window)) return;
+  Notification.requestPermission().then(function(perm){
+    renderNotifCard(perm);
+    if(perm === 'granted'){
+      new Notification('Our Countdown ✨', { body: 'Reminders are on! We\'ll ping you at every milestone.' });
+      scheduleDailyReminder();
+    }
+  });
+}
+
+// ── Daily reminder ────────────────────────────────────────────────────────────
+function scheduleDailyReminder(){
+  var now  = new Date();
+  var next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0, 0, 0);
+  if(next <= now) next.setDate(next.getDate() + 1);
+  setTimeout(function fire(){
+    var left = TARGET - new Date();
+    if(left <= 0) return;
+    var d = Math.floor(left / 86400000);
+    new Notification('Good morning ☀️', { body: d + ' day' + (d!==1?'s':'') + ' left — keep going!' });
+    setTimeout(fire, 86400000);
+  }, next - now);
+}
+
+// ── Milestone alert (audio + flash + push) ────────────────────────────────────
+var lastFiredMs = null;
+function fireMilestoneAlert(label){
+  if(lastFiredMs === label) return;
+  lastFiredMs = label;
+  var ov = document.getElementById('flash-overlay');
+  ov.style.display = 'block'; ov.style.animation = 'none';
+  void ov.offsetWidth;
+  ov.style.animation = 'flashpulse 0.7s ease-out forwards';
+  setTimeout(function(){ ov.style.display='none'; }, 750);
+  try {
+    var ctx = new (window.AudioContext||window.webkitAudioContext)();
+    var osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.frequency.value = 880;
+    g.gain.setValueAtTime(0.3, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.6);
+    osc.start(); osc.stop(ctx.currentTime+0.6);
+  } catch(e){}
+  if('Notification' in window && Notification.permission==='granted'){
+    var d = Math.floor((TARGET-new Date())/86400000);
+    new Notification('🎯 '+label, { body: d+' day'+(d!==1?'s':'')+' left — keep going!' });
+  }
+}
+
+// ── Milestones ────────────────────────────────────────────────────────────────
+function buildMilestones(){
+  var list = document.getElementById('milestones-list');
+  MILESTONES.forEach(function(m,i){
+    var dt = new Date(TARGET.getTime()-m.days*86400000);
+    var ds = dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    var el = document.createElement('div');
+    el.className='milestone'; el.id='ms-'+i;
+    el.innerHTML='<div class="milestone-dot"></div><div class="milestone-text">'+m.label+'</div><div class="milestone-badge">'+ds+'</div>';
+    list.appendChild(el);
+  });
+}
+
+// ── Tick ──────────────────────────────────────────────────────────────────────
+function pad(n){ return n<10?'0'+n:''+n; }
+function tick(){
+  var now=new Date(), diff=TARGET-now;
+  if(diff<=0){
+    document.getElementById('main-view').style.display='none';
+    document.getElementById('done-view').classList.add('visible');
+    return;
+  }
+  document.getElementById('cd-days').textContent  = pad(Math.floor(diff/86400000));
+  document.getElementById('cd-hours').textContent = pad(Math.floor((diff%86400000)/3600000));
+  document.getElementById('cd-mins').textContent  = pad(Math.floor((diff%3600000)/60000));
+  document.getElementById('cd-secs').textContent  = pad(Math.floor((diff%60000)/1000));
+  var pct=Math.min(100,Math.max(0,(now-ORIGIN)/(TARGET-ORIGIN)*100));
+  document.getElementById('prog-fill').style.width=pct.toFixed(3)+'%';
+  document.getElementById('pct-label').textContent=pct.toFixed(1)+'% there';
+  var left=Math.ceil(diff/86400000);
+  MILESTONES.forEach(function(m,i){
+    var el=document.getElementById('ms-'+i); if(!el)return;
+    if(left>m.days)        el.className='milestone';
+    else if(left===m.days){el.className='milestone active'; fireMilestoneAlert(m.label);}
+    else                   el.className='milestone reached';
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+buildMilestones();
+renderInstallCard();
+renderNotifCard(('Notification' in window) ? Notification.permission : 'unsupported');
+if(!IS_FILE && 'Notification' in window && Notification.permission==='granted') scheduleDailyReminder();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
